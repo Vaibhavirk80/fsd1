@@ -1,4 +1,4 @@
-#for models, exp6
+//6
 var mongoose = require('mongoose');
  
 // Define Student Schema
