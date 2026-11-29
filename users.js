@@ -98,3 +98,76 @@ router.put('/update', function(req, res) {
  module.exports = router;
 
 
+//8
+var express = require('express');
+var router = express.Router();
+var crypto = require('crypto');
+var User = require('../models/Users');
+
+// User Registration
+router.post('/register', async function(req, res) {
+    var username = req.body.username;
+    var password = req.body.password;
+
+    if (!username || !password) {
+        return res.status(400).send('Username and password are required');
+    }
+
+    var salt = crypto.randomBytes(16).toString('hex');
+
+    crypto.scrypt(password, salt, 64, async function(err, hash) {
+        if (err) {
+            return res.status(500).send('Password hashing failed');
+        }
+
+        try {
+            var user = new User({
+                username: username,
+                password: hash.toString('hex'),
+                salt: salt
+            });
+
+            await user.save();
+            res.send('User registered successfully');
+        } catch (error) {
+            res.status(500).send('Registration failed');
+        }
+    });
+});
+
+// User Login
+router.post('/login', async function(req, res) {
+    var username = req.body.username;
+    var password = req.body.password;
+
+    if (!username || !password) {
+        return res.status(400).send('Username and password are required');
+    }
+
+    try {
+        var user = await User.findOne({ username: username });
+
+        if (!user) {
+            return res.status(401).send('Invalid username or password');
+        }
+
+        crypto.scrypt(password, user.salt, 64, function(err, hash) {
+            if (err) {
+                return res.status(500).send('Authentication failed');
+            }
+
+            var storedHash = Buffer.from(user.password, 'hex');
+
+            if (crypto.timingSafeEqual(hash, storedHash)) {
+                res.send('Login successful');
+            } else {
+                res.status(401).send('Invalid username or password');
+            }
+        });
+    } catch (error) {
+        res.status(500).send('Login failed');
+    }
+});
+
+module.exports = router;
+
