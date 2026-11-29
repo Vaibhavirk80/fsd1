@@ -1,3 +1,12 @@
+//4
+var apiRouter = require('./routes/api');
+//Step 2: Find the existing route mounting statements. Add the third line below them:
+app.use('/', indexRouter);
+app.use('/users', usersRouter);
+app.use('/api', apiRouter);
+//Important: Do not place app.use('/api', apiRouter) above var app = express().
+    
+
 // 6
 // (after the morgan import):
 var mongoose = require('mongoose');
